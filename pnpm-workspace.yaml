@@ -1,0 +1,16 @@
+packages:
+  - "apps/*"
+overrides:
+  'engine.io-client@6.6.8>ws': 8.23.1
+allowBuilds:
+  '@parcel/watcher': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  '@scarf/scarf': false
+  bcrypt: true
+  esbuild: false
+  msgpackr-extract: false
+  prisma: true
+  sharp: true
+  unrs-resolver: false
+  workerd: false

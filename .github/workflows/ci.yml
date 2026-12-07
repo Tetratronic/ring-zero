@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Workspace checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: '0'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Read the pinned pnpm version from package.json.
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          install: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Jest needs require(ESM) support for the API's NestJS dependencies.
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        id: install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint web
+        run: pnpm --filter web run lint
+
+      # Report each check after a successful install, even if another check fails.
+      - name: Type-check API
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm --filter api run db:generate
+          pnpm --filter api exec tsc --project tsconfig.build.json --noEmit --incremental false
+
+      - name: Type-check web
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          pnpm --filter web exec next typegen
+          pnpm --filter web exec tsc --noEmit --incremental false
+
+      - name: Run workspace tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm test
+
+      - name: Build API and web
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_API_URL: /api
+        run: pnpm build
+
+  compose:
+    name: Validate Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Compose configuration and nginx startup script
+        # Compose checks interpolation using placeholders, without starting services.
+        env:
+          POSTGRES_PASSWORD: ci-postgres-placeholder
+          GITHUB_CLIENT_ID: ci-placeholder
+          GITHUB_CLIENT_SECRET: ci-placeholder
+          JWT_ACCESS_SECRET: ci-access-placeholder
+          JWT_REFRESH_SECRET: ci-refresh-placeholder
+          TWO_FACTOR_ENCRYPTION_KEY: ci-placeholder
+          ADMIN_EMAIL: admin@example.com
+          ADMIN_PASSWORD: ci-admin-placeholder
+        run: |
+          docker compose --env-file .env.example -f compose.yaml config --quiet
+          sh -n infra/nginx/10-generate-cert.sh

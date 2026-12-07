@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Map the CSS variables to Tailwind's semantic color utilities. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-jetbrains);
+  --font-display: var(--font-archivo);
+  --font-heading: var(--font-archivo);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(0.985 0.002 60);
+  --foreground: oklch(0.16 0.006 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0.006 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.006 285);
+  --primary: #e50914;
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.004 60);
+  --secondary-foreground: oklch(0.2 0.006 285);
+  --muted: oklch(0.95 0.004 60);
+  --muted-foreground: oklch(0.52 0.02 285);
+  --accent: oklch(0.95 0.02 20);
+  --accent-foreground: oklch(0.38 0.14 22);
+  --destructive: #e50914;
+  --border: oklch(0.9 0.004 285);
+  --input: oklch(0.9 0.004 285);
+  --ring: #e50914;
+  --chart-1: #e50914;
+  --chart-2: oklch(0.68 0.18 40);
+  --chart-3: oklch(0.58 0.17 15);
+  --chart-4: oklch(0.74 0.14 55);
+  --chart-5: oklch(0.5 0.15 30);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.985 0.002 60);
+  --sidebar-foreground: oklch(0.16 0.006 285);
+  --sidebar-primary: #e50914;
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.95 0.02 20);
+  --sidebar-accent-foreground: oklch(0.38 0.14 22);
+  --sidebar-border: oklch(0.9 0.004 285);
+  --sidebar-ring: #e50914;
+}
+
+.dark {
+  --background: oklch(0.145 0.004 285);
+  --foreground: oklch(0.965 0.003 80);
+  --card: oklch(0.19 0.005 285);
+  --card-foreground: oklch(0.965 0.003 80);
+  --popover: oklch(0.2 0.006 285);
+  --popover-foreground: oklch(0.965 0.003 80);
+  --primary: #e50914;
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.25 0.006 285);
+  --secondary-foreground: oklch(0.965 0.003 80);
+  --muted: oklch(0.23 0.005 285);
+  --muted-foreground: oklch(0.7 0.012 285);
+  --accent: oklch(0.27 0.035 20);
+  --accent-foreground: oklch(0.95 0.03 20);
+  --destructive: #e50914;
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: #e50914;
+  --chart-1: #e50914;
+  --chart-2: oklch(0.68 0.18 40);
+  --chart-3: oklch(0.58 0.17 15);
+  --chart-4: oklch(0.74 0.14 55);
+  --chart-5: oklch(0.5 0.15 30);
+  --sidebar: oklch(0.145 0.004 285);
+  --sidebar-foreground: oklch(0.965 0.003 80);
+  --sidebar-primary: #e50914;
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: color-mix(in srgb, #e50914 14%, transparent);
+  --sidebar-accent-foreground: oklch(0.95 0.03 20);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: #e50914;
+}
+
+/* Share the landing page palette across the shell and its portaled sheets. */
+@layer base {
+  .app-theme *, .app-theme ::before, .app-theme ::after {
+    border-color: var(--border);
+  }
+}
+
+.app-theme {
+  color-scheme: dark;
+  --sidebar: var(--background);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: color-mix(in oklch, var(--primary) 14%, transparent);
+  --sidebar-accent-foreground: var(--foreground);
+}
+
+.app-theme ::selection {
+  background: color-mix(in oklch, var(--primary) 45%, transparent);
+  color: var(--foreground);
+}
+
+.app-shell-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1440px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  align-items: start;
+}
+
+.app-shell-grid > #app-content { min-height: 100dvh; }
+.app-shell-navigation, .app-shell-discovery { display: none; }
+
+@media (min-width: 768px) {
+  .app-shell-grid { grid-template-columns: 80px minmax(0, 1fr); max-width: 900px; }
+  .app-shell-navigation {
+    --sidebar: transparent;
+    display: flex;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    min-width: 0;
+    border-right: 1px solid var(--border);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.02), transparent 40%);
+  } 
+}
+
+@media (min-width: 1024px) {
+  .app-shell-grid { grid-template-columns: 80px minmax(0, 1fr) 300px; max-width: 1440px; }
+  .app-shell-discovery {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 1.5rem 1.25rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app-shell-grid { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+}
+
+@theme {
+  --color-post-text: #f4f1ef;
+  --color-post-dim: #8b8790;
+  --color-post-border: #26262b;
+  --color-post-blue: #e50914;
+  --color-post-hover: rgba(255, 255, 255, 0.03);
+  --color-post-card: #141417;
+  --color-post-white: #ffffff;
+}
+
+/* Black/red scrollbars to match the shell. */
+.app-theme * {
+  scrollbar-color: color-mix(in oklch, var(--primary) 45%, transparent) transparent;
+}
+
+@keyframes border-beam {
+  from {
+    offset-distance: var(--border-beam-from, 0%);
+  }
+  to {
+    offset-distance: var(--border-beam-to, 100%);
+  }
+}
+
+.animate-border-beam {
+  animation: border-beam var(--border-beam-duration, 6s) linear var(--border-beam-delay, 0s) infinite;
+}

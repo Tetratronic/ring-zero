@@ -1,0 +1,121 @@
+enum OAuthProvider {
+  GITHUB
+}
+
+enum GlobalRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum HackerLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+model User {
+  id                         String     @id @default(cuid())
+  email                      String?    @unique
+  username                   String     @unique
+  role                       GlobalRole @default(USER)
+  passwordHash               String?
+  twoFactorEnabled           Boolean    @default(false)
+  twoFactorSecret            String?
+  twoFactorRecoveryCodeHashes String[]  @default([])
+  twoFactorLastUsedStep      Int?
+  emailVerified              Boolean    @default(false)
+  emailVerificationTokenHash String?    @unique
+  emailVerificationExpiresAt DateTime?
+  passwordResetTokenHash     String?    @unique
+  passwordResetExpiresAt     DateTime?
+  createdAt                  DateTime   @default(now())
+  updatedAt                  DateTime   @updatedAt
+
+  profile       userProfile?
+  oauthAccounts OAuthAccount[]
+  refreshTokens RefreshToken[]
+
+  JoinReq        TeamJoin[]       @relation("sender")
+  membership     TeamMember[]
+  invitations    TeamInvitation[] @relation("invited")
+  SendInvitation TeamInvitation[] @relation("inviter")
+  Team           Teams[]          @relation("Owner")
+
+  sentFriendRequests     Friendship[] @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[] @relation("FriendshipAddressee")
+  sentBlocks             Block[]      @relation("UserBlocks")
+  receivedBlocks         Block[]      @relation("BlockedUsers")
+
+  createdConversations       Conversation[]            @relation("ConversationCreator")
+  directConversationsAsLow   Conversation[]            @relation("DirectConversationLowUser")
+  directConversationsAsHigh  Conversation[]            @relation("DirectConversationHighUser")
+  conversationParticipations ConversationParticipant[]
+  sentMessages               Message[]                 @relation("MessageSender")
+  messageReadStates          MessageReadState[]
+
+  notificationsReceived Notification[] @relation("NotificationRecipient")
+  notificationsSent     Notification[] @relation("NotificationActor")
+  posts                 Post[]
+  likes                 Like[]
+  comments              Comment[]
+}
+
+model OAuthAccount {
+  id                String        @id @default(cuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String
+  createdAt         DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model userProfile {
+  id         String       @id @default(cuid())
+  bio        String?
+  imageUrl   String?
+  name       String?
+  lastName   String?
+  email      String?
+  headline   String?
+  country    String?
+  skills     String[]
+  interests  String[]
+  tools      String[]
+  github     String?
+  twitter    String?
+  linkedin   String?
+  website    String?
+  blog       String?
+  discord    String?
+  hackthebox String?
+  tryhackme  String?
+  ctftime    String?
+  level      HackerLevel? @default(BEGINNER)
+  created    DateTime     @default(now())
+  updated    DateTime     @updatedAt
+  id_user    String       @unique
+
+  auth User @relation(fields: [id_user], references: [id], onDelete: Cascade)
+
+  @@index([id, id_user, imageUrl, name])
+}

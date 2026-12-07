@@ -1,0 +1,91 @@
+enum Role {
+  USER
+  OWNER
+  ADMIN
+}
+
+enum RequestType {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELED
+}
+
+model Teams {
+  id          String   @id @default(cuid())
+  bio         String
+  category    String[]
+  name        String
+  requirement String?
+  ranking     String?
+  country     String?
+  website     String?
+  github      String?
+  discord     String?
+  ctftimeUrl  String?
+  slug        String   @unique
+  tagline     String?  @db.VarChar(160)
+  status      Boolean  @default(false)
+  imageUrl    String?
+  created     DateTime @default(now())
+  updated     DateTime @updatedAt
+  Owner_id    String
+
+  Owner          User             @relation("Owner", fields: [Owner_id], references: [id])
+  member         TeamMember[]
+  TeamInvitation TeamInvitation[]
+  joinRequests   TeamJoin[]
+  posts          Post[]
+
+  @@unique([category, name])
+  @@index([slug])
+  @@index([Owner_id])
+  @@index([id])
+  @@index([status])
+  @@index([name])
+}
+
+model TeamMember {
+  id      String @id @default(cuid())
+  role    Role   @default(USER)
+  User_id String
+  team_id String
+
+  team Teams @relation(fields: [team_id], references: [id], onDelete: Cascade)
+  auth User  @relation(fields: [User_id], references: [id], onDelete: Cascade)
+
+  @@unique([User_id, team_id])
+}
+
+model TeamInvitation {
+  id         String      @id @default(cuid())
+  status     RequestType @default(PENDING)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  expireDate DateTime
+  teamId     String
+  inviterId  String
+  inviteeId  String
+
+  team    Teams @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  inviter User  @relation("inviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee User  @relation("invited", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, inviteeId])
+  @@index([inviteeId, status])
+  @@index([teamId, status])
+  @@index([id, inviteeId])
+}
+
+model TeamJoin {
+  id         String      @id @default(cuid())
+  status     RequestType @default(PENDING)
+  createdAt  DateTime    @default(now())
+  expireDate DateTime
+  teamId     String
+  senderId   String
+
+  team   Teams @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  sender User  @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  @@unique([teamId, senderId])
+}

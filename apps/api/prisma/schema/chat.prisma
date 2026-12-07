@@ -1,0 +1,95 @@
+enum ConversationType {
+  DIRECT
+}
+
+enum ConversationParticipantRole {
+  MEMBER
+  ADMIN
+  OWNER
+}
+
+enum MessageType {
+  TEXT
+}
+
+model Conversation {
+  id               String           @id @default(cuid())
+  type             ConversationType @default(DIRECT)
+  title            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  lastMessageAt    DateTime?
+  createdById      String
+  directUserLowId  String?
+  directUserHighId String?
+
+  createdBy      User                      @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  directUserLow  User?                     @relation("DirectConversationLowUser", fields: [directUserLowId], references: [id], onDelete: Cascade)
+  directUserHigh User?                     @relation("DirectConversationHighUser", fields: [directUserHighId], references: [id], onDelete: Cascade)
+  participants   ConversationParticipant[]
+  messages       Message[]
+
+  @@unique([directUserLowId, directUserHighId])
+  @@index([createdById])
+  @@index([lastMessageAt])
+  @@index([type, lastMessageAt])
+}
+
+model ConversationParticipant {
+  id                String                      @id @default(cuid())
+  conversationId    String
+  userId            String
+  role              ConversationParticipantRole @default(MEMBER)
+  joinedAt          DateTime                    @default(now())
+  leftAt            DateTime?
+  lastSeenAt        DateTime?
+  isMuted           Boolean                     @default(false)
+  lastReadMessageId String?
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessage Message?     @relation("LastReadMessage", fields: [lastReadMessageId], references: [id], onDelete: SetNull)
+
+  @@unique([conversationId, userId])
+  @@index([userId, lastSeenAt])
+  @@index([lastReadMessageId])
+}
+
+model Message {
+  id               String      @id @default(cuid())
+  conversationId   String
+  senderId         String
+  content          String?
+  type             MessageType @default(TEXT)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?
+  replyToMessageId String?
+  metadata         Json?
+  clientMessageId  String?
+
+  conversation Conversation              @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?                  @relation("MessageReply", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replies      Message[]                 @relation("MessageReply")
+  readStates   MessageReadState[]
+  lastReadBy   ConversationParticipant[] @relation("LastReadMessage")
+
+  @@unique([conversationId, senderId, clientMessageId])
+  @@index([conversationId, createdAt, id])
+  @@index([senderId, createdAt])
+  @@index([replyToMessageId])
+}
+
+model MessageReadState {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId, readAt])
+}

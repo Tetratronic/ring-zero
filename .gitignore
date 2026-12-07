@@ -1,0 +1,11 @@
+node_modules
+.pnpm-store
+.env
+.env.local
+dist
+.next
+upload
+uploads
+TODO
+en.subject.pdf
+docs

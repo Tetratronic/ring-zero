@@ -1,0 +1,129 @@
+# Local stack with mail inbox: docker compose up --build
+# Then open https://localhost:8443 (self-signed certificate, accept it once).
+#
+#   browser ──HTTPS──> proxy (nginx)
+#                       ├── /api/* and /socket.io/* -> api (NestJS :3001)
+#                       └── / -> web (Next.js :3000)
+#
+# Only the proxy is public; database and development tools bind to loopback.
+
+name: ft_transcendence
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: ft_transcendence_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-transcendence}
+      POSTGRES_USER: ${POSTGRES_USER:-transcendence}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    # Published on loopback only, for local tools (pnpm dev, prisma studio)
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: ft_transcendence_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-transcendence}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-transcendence}?schema=public
+      WEB_ORIGIN: ${PUBLIC_URL:-https://localhost:8443}
+      FRONTEND_URL: ${PUBLIC_URL:-https://localhost:8443}
+      NEXT_PUBLIC_API_URL: ${PUBLIC_URL:-https://localhost:8443}/api
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?Set TWO_FACTOR_ENCRYPTION_KEY in .env}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID in .env}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET in .env}
+      GITHUB_CALLBACK_URL: ${PUBLIC_URL:-https://localhost:8443}/api/auth/github/callback
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:?Set SMTP_PORT in .env}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM in .env}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-true}
+      SMTP_FALLBACK_HOST: ${SMTP_FALLBACK_HOST:-mailpit}
+      SMTP_FALLBACK_PORT: ${SMTP_FALLBACK_PORT:-1025}
+      SMTP_FALLBACK_USER: ${SMTP_FALLBACK_USER:-}
+      SMTP_FALLBACK_PASSWORD: ${SMTP_FALLBACK_PASSWORD:-}
+      SMTP_FALLBACK_FROM: ${SMTP_FALLBACK_FROM:-}
+      SMTP_FALLBACK_SECURE: ${SMTP_FALLBACK_SECURE:-false}
+      SMTP_FALLBACK_REQUIRE_TLS: ${SMTP_FALLBACK_REQUIRE_TLS:-false}
+      CTFTIME_CACHE_TTL_SECONDS: ${CTFTIME_CACHE_TTL_SECONDS:-600}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    volumes:
+      - uploads:/app/apps/api/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api
+    container_name: ft_transcendence_web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Server components talk to the API directly on the internal network
+      API_INTERNAL_URL: http://api:3001
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  proxy:
+    build:
+      context: infra/nginx
+    container_name: ft_transcendence_proxy
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-localhost}
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - certs:/etc/nginx/certs
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # Browser inbox
+      - "127.0.0.1:1025:1025" # SMTP for a locally running backend
+
+volumes:
+  postgres_data:
+  uploads:
+  certs:
